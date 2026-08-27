@@ -1,0 +1,23 @@
+{
+  "interval_seconds": 60,
+  "timeout_seconds": 10,
+  "sites": [
+    {
+      "name": "Example",
+      "url": "https://example.com",
+      "expected_status": 200
+    },
+    {
+      "name": "GitHub",
+      "url": "https://github.com",
+      "expected_status": 200
+    },
+    {
+      "name": "Google",
+      "url": "https://google.com",
+      "expected_status": 200
+    }
+    
+  ]
+}
+
