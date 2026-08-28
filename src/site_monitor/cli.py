@@ -6,12 +6,13 @@ import argparse
 import logging
 import sys
 import time
+import os
 from pathlib import Path
 
 from .config import MonitorConfig, load_config
 from .logging_config import configure_logging
 from .monitor import check_site
-
+from .alerts import send_discord_alert
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Monitora disponibilidade e latência de sites.")
@@ -21,8 +22,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_checks(config: MonitorConfig, logger: logging.Logger) -> bool:
-    """Executa uma rodada. Retorna True quando todos os sites estão disponíveis."""
+def run_checks(
+    config: MonitorConfig,
+    logger: logging.Logger,
+    discord_webhook_url: str | None = None,
+) -> bool:
+    """Executa uma rodada e retorna True se todos estiverem disponíveis."""
     all_available = True
     available_count = 0
 
@@ -36,6 +41,10 @@ def run_checks(config: MonitorConfig, logger: logging.Logger) -> bool:
         if result.error:
             message += f" | {result.error}"
         logger.log(level, message, extra={"check_result": result})
+        if not result.available and discord_webhook_url:
+            alert_sent: bool = send_discord_alert(discord_webhook_url, result)
+            if not alert_sent:
+                logger.warning(f"Não foi possível enviar alerta para {site.name}.")
         all_available = all_available and result.available
 
     total = len(config.sites)
@@ -57,14 +66,14 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError) as exc:
         print(f"Erro de configuração: {exc}", file=sys.stderr)
         return 2
-
+    discord_webhook_url = os.getenv("DISCORD_WEBHOOK_URL")
     if args.once:
-        return 0 if run_checks(config, logger) else 1
+        return 0 if run_checks(config, logger, discord_webhook_url) else 1
 
     logger.info(f"Monitor iniciado; intervalo de {config.interval_seconds:g} segundos.")
     try:
         while True:
-            run_checks(config, logger)
+            run_checks(config, logger, discord_webhook_url)
             time.sleep(config.interval_seconds)
     except KeyboardInterrupt:
         logger.info("Monitor encerrado pelo usuário.")

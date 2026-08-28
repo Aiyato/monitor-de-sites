@@ -11,8 +11,9 @@ Projeto de monitoramento que verifica a disponibilidade e o tempo de resposta de
 - execução única ou contínua em intervalos configuráveis;
 - logs no terminal e em arquivo JSONL;
 - códigos de saída adequados para automações;
-- testes automatizados sem chamadas reais à internet.
+- testes automatizados sem chamadas reais à internet;
 - exibição de resumo com total de sites disponíveis e indisponíveis;
+- alertas de indisponibilidade por webhook do Discord;
 
 ## Requisitos
 
@@ -83,6 +84,29 @@ python -m site_monitor --config config.example.json --once
 
 Os registros ficam em `logs/monitor.jsonl`. Cada linha é um objeto JSON, facilitando o envio futuro para ferramentas de observabilidade.
 
+
+
+## Alertas pelo Discord
+
+Crie um webhook nas configurações do canal do Discord e defina sua URL como variável de ambiente no PowerShell:
+
+```powershell
+$env:DISCORD_WEBHOOK_URL = "URL_DO_WEBHOOK"
+```
+
+
+Execute o monitor no mesmo terminal:
+
+```powershell
+python -m site_monitor --config config.example.json --once
+```
+
+O monitor envia alertas somente para sites indisponíveis. Se a variável não estiver configurada, funciona normalmente sem alertas.
+
+> Não publique a URL real do webhook, pois ela contém um token secreto.
+
+
+
 ## Códigos de saída
 
 - `0`: todos os sites responderam como esperado;
@@ -100,12 +124,13 @@ monitor-de-sites/
 |   |-- config.py
 |   |-- logging_config.py
 |   `-- monitor.py
+|   |-- alerts.py
 `-- tests/
 ```
 
 ## Próximas evoluções
 
-- alertas por e-mail, Slack ou Discord;
+- alertas por e-mail ou Slack;
 - métricas no formato Prometheus;
 - execução agendada em container;
-- painel com histórico de disponibilidade.
+- painel com histórico de disponibilidade;
